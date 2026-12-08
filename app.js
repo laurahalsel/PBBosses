@@ -73,6 +73,7 @@ const elements = {
   newWeekButton: document.querySelector("#newWeekButton"),
   confirmedCount: document.querySelector("#confirmedCount"),
   maybeCount: document.querySelector("#maybeCount"),
+  waitlistCount: document.querySelector("#waitlistCount"),
   activeCount: document.querySelector("#activeCount"),
   weekList: document.querySelector("#weekList"),
   searchInput: document.querySelector("#searchInput"),
@@ -429,11 +430,11 @@ function filteredPlayers() {
       return true;
     })
     .filter((player) => {
-      const haystack = `${player.name} ${player.contact} ${phoneDigits(player.contact)} ${player.level} ${player.notes}`.toLowerCase();
+      const haystack = `${player.name} ${player.contact} ${phoneDigits(player.contact)} ${player.level} ${player.status} ${response} ${player.notes}`.toLowerCase();
       return haystack.includes(searchTerm) || phoneDigits(player.contact).includes(phoneDigits(searchTerm));
     })
     .sort((a, b) => {
-      const order = { confirmed: 0, maybe: 1, out: 2 };
+      const order = { confirmed: 0, maybe: 1, waitlist: 2, out: 3 };
       const firstOrder = order[getPlayerResponse(a)] === undefined ? 3 : order[getPlayerResponse(a)];
       const secondOrder = order[getPlayerResponse(b)] === undefined ? 3 : order[getPlayerResponse(b)];
       return (
@@ -455,10 +456,14 @@ function render() {
   const maybe = state.players.filter(
     (player) => isPlayerInWeek(player) && getPlayerResponse(player) === "maybe",
   ).length;
+  const waitlist = state.players.filter(
+    (player) => isPlayerInWeek(player) && getPlayerResponse(player) === "waitlist",
+  ).length;
   const active = state.players.filter((player) => player.status === "active").length;
 
   elements.confirmedCount.textContent = confirmed;
   elements.maybeCount.textContent = maybe;
+  elements.waitlistCount.textContent = waitlist;
   elements.activeCount.textContent = active;
 
   renderWeekDashboard();
@@ -526,7 +531,7 @@ function createPlayerCard(player) {
 
   const statusRow = document.createElement("div");
   statusRow.className = "status-row";
-  for (const response of ["confirmed", "maybe", "out"]) {
+  for (const response of ["confirmed", "maybe", "out", "waitlist"]) {
     const button = document.createElement("button");
     button.className = `status-button ${getPlayerResponse(player) === response ? "is-selected" : ""}`;
     button.type = "button";
@@ -965,6 +970,11 @@ function exportSummary() {
     ...state.players
       .filter((player) => isPlayerInWeek(player) && getPlayerResponse(player) === "out")
       .map((player) => `- ${player.name}`),
+    "",
+    "Waitlist:",
+    ...state.players
+      .filter((player) => isPlayerInWeek(player) && getPlayerResponse(player) === "waitlist")
+      .map((player) => `- ${player.name}${player.contact ? ` (${player.contact})` : ""}`),
   ].filter((line, index, all) => line || all[index - 1] !== "");
 
   navigator.clipboard

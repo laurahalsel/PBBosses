@@ -491,7 +491,7 @@ textarea:focus {
 
 .status-row {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 7px;
 }
 
@@ -519,6 +519,12 @@ textarea:focus {
   background: #fde8e3;
   border-color: rgba(200, 93, 74, 0.38);
   color: #8c392c;
+}
+
+.status-button.is-selected[data-response="waitlist"] {
+  background: #e8e5f4;
+  border-color: rgba(107, 91, 149, 0.38);
+  color: #51436f;
 }
 
 .details {
