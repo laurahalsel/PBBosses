@@ -79,6 +79,7 @@ const elements = {
   searchInput: document.querySelector("#searchInput"),
   syncStatus: document.querySelector("#syncStatus"),
   exportButton: document.querySelector("#exportButton"),
+  backupButton: document.querySelector("#backupButton"),
   addExistingButton: document.querySelector("#addExistingButton"),
   addPlayerButton: document.querySelector("#addPlayerButton"),
   rosterAddPlayerButton: document.querySelector("#rosterAddPlayerButton"),
@@ -173,6 +174,7 @@ function loadState() {
   try {
     const parsed = JSON.parse(saved);
     return hydrateState({
+      updatedAt: parsed.updatedAt,
       week: { ...starterState.week, ...parsed.week },
       weeks: parsed.weeks && typeof parsed.weeks === "object" ? parsed.weeks : {},
       players: Array.isArray(parsed.players) ? parsed.players : createStarterState().players,
@@ -289,7 +291,16 @@ async function loadCloudState() {
     const rows = await response.json();
     if (rows[0] && rows[0].data) {
       const cloudState = hydrateState(rows[0].data);
-      const cloudUpdatedAt = cloudState.updatedAt || rows[0].updated_at;
+      const cloudUpdatedAt = cloudState.updatedAt || rows[0].updated_at || new Date(0).toISOString();
+
+      // Preserve a larger local roster during recovery instead of replacing it with an older smaller copy.
+      if (state.players.length > cloudState.players.length) {
+        state.updatedAt = new Date().toISOString();
+        saveLocalStateOnly();
+        await saveCloudState();
+        setSyncStatus("Recovered local roster");
+        return;
+      }
 
       if (stateTime(state.updatedAt) > stateTime(cloudUpdatedAt)) {
         await saveCloudState();
@@ -311,7 +322,7 @@ async function loadCloudState() {
     setSyncStatus("Shared roster created");
   } catch (error) {
     console.warn(error);
-    setSyncStatus("Offline changes saved here", "warning");
+    setSyncStatus("Sync error - changes saved here", "warning");
   }
 }
 
@@ -341,11 +352,14 @@ async function saveCloudState() {
       }),
     });
 
-    if (!response.ok) throw new Error("Could not save shared roster.");
+    if (!response.ok) {
+      const details = await response.text();
+      throw new Error(`Could not save shared roster (${response.status}): ${details}`);
+    }
     setSyncStatus("Synced");
   } catch (error) {
     console.warn(error);
-    setSyncStatus("Offline changes saved here", "warning");
+    setSyncStatus("Sync error - changes saved here", "warning");
   }
 }
 
@@ -990,6 +1004,24 @@ function exportSummary() {
     });
 }
 
+function backupRoster() {
+  const backup = {
+    app: APP_NAME,
+    exportedAt: new Date().toISOString(),
+    state,
+  };
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `pbbosses-backup-${state.week.date}.json`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(`Backup saved with ${state.players.length} players`);
+}
+
 function startNewWeek() {
   const nextDate = getUpcomingWednesdayIso(today);
   const week = ensureWeek(nextDate);
@@ -1041,6 +1073,7 @@ elements.addPlayerButton.addEventListener("click", () => openPlayerDialog());
 elements.rosterAddPlayerButton.addEventListener("click", () => openPlayerDialog());
 elements.deletePlayerButton.addEventListener("click", deleteCurrentPlayer);
 elements.exportButton.addEventListener("click", exportSummary);
+elements.backupButton.addEventListener("click", backupRoster);
 
 elements.searchInput.addEventListener("input", (event) => {
   searchTerm = event.target.value.trim().toLowerCase();
