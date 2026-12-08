@@ -440,6 +440,7 @@ textarea:focus {
   display: grid;
   gap: 14px;
   min-height: 235px;
+  min-width: 0;
   padding: 16px;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -491,16 +492,21 @@ textarea:focus {
 
 .status-row {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 7px;
+  min-width: 0;
 }
 
 .status-button {
+  min-width: 0;
   width: 100%;
-  padding: 0 8px;
+  padding: 0 4px;
   background: #fff;
   border-color: var(--line);
   color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
 }
 
 .status-button.is-selected[data-response="confirmed"] {
