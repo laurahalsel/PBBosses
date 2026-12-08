@@ -447,6 +447,7 @@ function filteredPlayers() {
       return true;
     })
     .filter((player) => {
+      const response = getPlayerResponse(player);
       const haystack = `${player.name} ${player.contact} ${phoneDigits(player.contact)} ${player.level} ${player.status} ${response} ${player.notes}`.toLowerCase();
       return haystack.includes(searchTerm) || phoneDigits(player.contact).includes(phoneDigits(searchTerm));
     })
